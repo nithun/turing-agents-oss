@@ -1,0 +1,757 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="A self-evolving, team-organized agent layer for Claude Code + Cowork.">
+      
+      
+      
+      
+        <link rel="prev" href="../overview/">
+      
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.6">
+    
+    
+      
+        <title>Lessons from building - Turing Agents</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.484c7ddc.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    <body dir="ltr">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#lessons-from-building-turing-agents" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../.." title="Turing Agents" class="md-header__button md-logo" aria-label="Turing Agents" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Turing Agents
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Lessons from building
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="Turing Agents" class="md-nav__button md-logo" aria-label="Turing Agents" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Turing Agents
+  </label>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../overview/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Overview
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Lessons from building
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Lessons from building
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-profile-continuously-not-at-session-end" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Profile continuously, not at session end
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-verify-the-artifact-before-closing-the-session" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Verify the artifact before closing the session
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-evidence-over-momentum-expand-only-on-evidence" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Evidence over momentum — expand only on evidence
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-park-dont-silently-drop" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. Park, don't silently drop
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-adopt-concepts-not-infrastructure" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. Adopt concepts, not infrastructure
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-use-orchestrated-adversarial-review-for-multi-phase-builds" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. Use orchestrated adversarial review for multi-phase builds
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-validate-against-the-real-runtime-environment" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. Validate against the real runtime environment
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#8-every-self-edit-is-a-git-commit" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8. Every self-edit is a git commit
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#9-invariants-are-sacred" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        9. INVARIANTS are sacred
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#10-headless-daemons-need-explicit-authentication" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        10. Headless daemons need explicit authentication
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#11-compose-never-clobber" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        11. Compose, never clobber
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-broader-pattern" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The broader pattern
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-profile-continuously-not-at-session-end" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Profile continuously, not at session end
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-verify-the-artifact-before-closing-the-session" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Verify the artifact before closing the session
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-evidence-over-momentum-expand-only-on-evidence" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Evidence over momentum — expand only on evidence
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-park-dont-silently-drop" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. Park, don't silently drop
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-adopt-concepts-not-infrastructure" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. Adopt concepts, not infrastructure
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-use-orchestrated-adversarial-review-for-multi-phase-builds" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. Use orchestrated adversarial review for multi-phase builds
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-validate-against-the-real-runtime-environment" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. Validate against the real runtime environment
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#8-every-self-edit-is-a-git-commit" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8. Every self-edit is a git commit
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#9-invariants-are-sacred" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        9. INVARIANTS are sacred
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#10-headless-daemons-need-explicit-authentication" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        10. Headless daemons need explicit authentication
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#11-compose-never-clobber" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        11. Compose, never clobber
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-broader-pattern" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The broader pattern
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+
+<h1 id="lessons-from-building-turing-agents">Lessons from building Turing Agents</h1>
+<p><strong>Audience:</strong> Developers and researchers building or evaluating self-evolving agent systems.</p>
+<blockquote>
+<p><strong>Product direction note.</strong> These lessons were won while building a general-purpose, developer-facing framework. The approved product direction extends that foundation toward a specific long-term customer: a solo founder building and running a DAO. The dedicated web3 squads that serve that customer (contract, governance, treasury, community agents) are planned, not yet built. The lessons here apply to the framework as it exists today.</p>
+</blockquote>
+<p>These are the hard-won operational lessons we extracted while building Turing Agents from scratch. Each one came from a real failure or a pattern that recurred until it hurt enough to formalize. They are not aspirational principles — they are rules the framework now enforces in code, tests, or procedure.</p>
+<hr />
+<h2 id="1-profile-continuously-not-at-session-end">1. Profile continuously, not at session end</h2>
+<p><strong>The rule:</strong> Update your project understanding as a small inline delta after each meaningful interaction — a new tech choice, a convention discovered, a correction to something you believed. Never defer it to "after the session" or "when we do a deep scan."</p>
+<p><strong>What taught it:</strong> We designed profiling as a deferred "first activity" event — sensible in theory, broken in practice. The project sat <code>UNPROFILED</code> for eight self-improvement cycles. During those eight evolutions, the framework was improving itself without knowing what it was improving <em>for</em>. The fix was structural: split the expensive deep-scan from a cheap, per-interaction delta, and wire the delta into the session itself rather than leaving it to a batched step.</p>
+<p><strong>How the framework encodes it:</strong> <code>triage.sh</code> runs automatically (via a shell hook) after every interaction and writes <code>reprofile_due = true</code> once enough new interactions have accumulated. The resolver is still <code>scout</code> (the deep-profiler), but the trigger is now deterministic, not remembered.</p>
+<hr />
+<h2 id="2-verify-the-artifact-before-closing-the-session">2. Verify the artifact before closing the session</h2>
+<p><strong>The rule:</strong> When you build something — an agent, a script, a CLI command, a tool — run it in the same session you built it. Never mark it done unverified.</p>
+<p><strong>What taught it:</strong> In a wave of five consecutive capability builds, we tracked which ones were verified in-session. The ones that were not shipped blind, and the blind ones were the ones that surfaced problems later — at higher cost. One notable miss: a rubric reviewer had a JSON-key mismatch that only a per-stage verification caught; a non-verified build would have shipped silently broken behavior.</p>
+<p><strong>How the framework encodes it:</strong> The <code>L-008</code> lesson is in <code>lessons.md</code>, which every agent reads before non-trivial work. The build→verify→commit discipline is also the close condition for every backlog task with a verifiable artifact.</p>
+<hr />
+<h2 id="3-evidence-over-momentum-expand-only-on-evidence">3. Evidence over momentum — expand only on evidence</h2>
+<p><strong>The rule:</strong> Add a new agent, skill, or piece of tooling only when a pattern has recurred at least three times, or a single mistake was costly enough to never want again. Building because it feels productive is the failure mode, not the goal.</p>
+<p><strong>What taught it:</strong> In the early phases, we had several patterns appear twice — bash compatibility quirks, a pattern for how scaffold installs settings files, a "honesty gate before tagging" reflex. Each time, we logged the observation and waited for a third recurrence before promoting to a formal rule. None of them reached it on their own schedule; the ones that did earn formalization did so naturally, through real work, not through enthusiasm.</p>
+<p><strong>How the framework encodes it:</strong> <code>circuit-breaker.json</code> has a <code>thresholds</code> block that tracks revert/ineffective rates per lane (skills, agents, memory) and pauses automated self-edits if the quality signal degrades. The <code>retrospective</code> agent reads the evidence gate before promoting any pattern. The <code>patterns.md</code> file is intentionally empty — as of this writing, no <code>P-NNN</code> pattern has been promoted, because the bar has not been met in a way the retrospective chose to canonicalize.</p>
+<hr />
+<h2 id="4-park-dont-silently-drop">4. Park, don't silently drop</h2>
+<p><strong>The rule:</strong> When a feature proves too heavy or too premature, move it to a branch and record why in the backlog with an explicit <code>deferred</code> or <code>dropped</code> status. Never quietly abandon scope.</p>
+<p><strong>What taught it:</strong> This pattern recurred three times in quick succession: a Docker/Postgres control plane was too heavy for a single-user local tool; a large platform approach was parked on a branch; heavyweight autopilots were deferred. In each case, the right answer was the same: lean version ships on <code>main</code>, heavy version sits on a named branch with a documented revival trigger. The third recurrence made it a rule.</p>
+<p><strong>How the framework encodes it:</strong> <code>docs/evolution/backlog.md</code> has a lifecycle (<code>queued → in-progress → done | dropped | deferred</code>) for every proposed change. A <code>deferred</code> item carries an explicit revival condition. <code>BOARD.md</code> has a <code>Dropped</code> column for tasks that are explicitly not happening — every drop has a reason.</p>
+<hr />
+<h2 id="5-adopt-concepts-not-infrastructure">5. Adopt concepts, not infrastructure</h2>
+<p><strong>The rule:</strong> When you study a reference system — an existing framework, a competitor, an open-source project — extract the behavioral patterns (task lifecycle, skill compounding, team profiles, review workflows). Do not copy its infrastructure choices.</p>
+<p><strong>What taught it:</strong> We studied several reference systems while building Turing Agents. Each time, the temptation was to replicate the stack. Each time, the actual value was in the <em>shape</em> of the behavior — how tasks moved through a lifecycle, how skills compounded over time, how a team organized around recurring work types. The file-native, no-database-required design is a direct consequence of this discipline. The underlying learning infrastructure (the optional multi-store layer) was built only after the core behavior was proven — and it remains opt-in.</p>
+<p><strong>How the framework encodes it:</strong> <code>L-011</code> is the codified form: "adopt behavioral patterns, never infrastructure choices." The layered architecture (file-native canonical, optional store hybrid as an add-on) is <code>L-010</code>. The optional layer's evidence gate is explicit: it does not activate without real transition data from real project use.</p>
+<hr />
+<h2 id="6-use-orchestrated-adversarial-review-for-multi-phase-builds">6. Use orchestrated adversarial review for multi-phase builds</h2>
+<p><strong>The rule:</strong> For any build wave with multiple phases, run each phase as: builder → two independent reviewers → fixer → verify → commit. Do not let a single builder ship across multiple phases without a review pass.</p>
+<p><strong>What taught it:</strong> We ran an eight-phase feature build — closing a list of parity gaps in the control plane — using this structure. Adversarial review caught a real bug in every single one of the eight phases: encoding crashes, missing state guards, unwired logic, timezone-aware crashes, false-positive mention detection, a server error when an optional tool was not installed. A single-builder approach would have shipped all eight.</p>
+<p>Two specific failure modes that also appeared: passing the build spec via command-line args caused it to arrive undefined in two of eight phases — the fix is to embed the spec in the workflow script body. Builders that operate on live data can destroy it — the fix is to run builders on temporary fixtures, never the live board.</p>
+<p><strong>How the framework encodes it:</strong> <code>L-016</code> captures both the adversarial structure and the two safety rules. The <code>skills/control-plane-feature/</code> playbook documents the workflow in reusable form.</p>
+<hr />
+<h2 id="7-validate-against-the-real-runtime-environment">7. Validate against the real runtime environment</h2>
+<p><strong>The rule:</strong> When you claim a feature "works" or "measures X," validate against the actual runtime environment and real data — not just unit tests, synthetic fixtures, or a source-run in your terminal.</p>
+<p><strong>What taught it:</strong> Three separate incidents, each revealing a class of bug that the test suite missed:</p>
+<ul>
+<li>A packaged macOS app bundle runs under an ASCII locale. Every file read that did not specify <code>encoding='utf-8'</code> crashed. Source-run masked this because the development shell inherits a UTF-8 locale. Every page returned a 500 until the encoding was fixed.</li>
+<li>A synthetic learning domain was marked with a claim that "the learning loop measures truth." It did not — it ran a baked formula on constructed data, not a real held-out corpus. The label was corrected before tagging.</li>
+<li>Running against real infrastructure (rather than hermetic test fixtures) found three bugs that fixtures could not: a non-idempotent insert, a URI format mismatch, and a missing driver. All three were invisible until real infra ran.</li>
+</ul>
+<p><strong>How the framework encodes it:</strong> <code>L-017</code> covers all three recurrences. The test suite (158 tests) distinguishes hermetic unit tests from integration tests that require real infrastructure, and the build journal records which validation path was used for each capability claim.</p>
+<hr />
+<h2 id="8-every-self-edit-is-a-git-commit">8. Every self-edit is a git commit</h2>
+<p><strong>The rule:</strong> Each time the framework modifies itself — adds a lesson, refines an agent, builds a skill — it does so in one atomic git commit with the message <code>evolve: &lt;what&gt; — &lt;why&gt;</code>. There are no silent self-modifications.</p>
+<p><strong>What taught it:</strong> This was a design rule from the start, not a lesson extracted from failure — because the failure it prevents (an unauditable self-modifying system) was obvious enough not to need experiencing. The rule is what makes a self-evolving system recoverable: anything the framework does can be <code>git revert</code>-ed. The evolution log (<code>EVOLUTION-LOG.md</code> + <code>.claude/memory/evolution-log.jsonl</code>) is a readable record of what changed and why, maintained alongside the git history.</p>
+<p><strong>What is true now:</strong> The framework has made 35 logged self-modifications across its history. Each one is a git commit. None has needed a revert — but the mechanism is there and tested.</p>
+<hr />
+<h2 id="9-invariants-are-sacred">9. INVARIANTS are sacred</h2>
+<p><strong>The rule:</strong> Each agent has a protected <code>## INVARIANTS (do not edit)</code> fence in its definition file. No agent — including the retrospective agent that drives self-improvement — may edit inside any fence. To change an invariant, file a task for the user.</p>
+<p><strong>What taught it:</strong> A self-evolving system has a specific failure mode: it over-generalizes and rewrites its own constraints. The INVARIANTS fence is the hard boundary between "things that evolve from evidence" and "things the human decided." It is not enforced by a technical lock — it is enforced by every agent's definition including the rule, and by the retrospective's own INVARIANTS fence including the same prohibition. The design has held through the full build history without a violation.</p>
+<hr />
+<h2 id="10-headless-daemons-need-explicit-authentication">10. Headless daemons need explicit authentication</h2>
+<p><strong>The rule:</strong> A background agent running headless cannot read credentials from the user's login keychain. Wire authentication explicitly — a private environment file sourced at startup — and verify by checking for successful output, not merely that the job is loaded.</p>
+<p><strong>What taught it:</strong> The always-on background daemon reported "enabled" for approximately three days while silently failing every run with an authentication error. The root cause: the system's credential store is inaccessible to background processes that do not inherit the interactive session's environment. The loaded job appeared healthy in every status check. The actual failure was only visible in the daemon's log file, where every run showed an authentication rejection. The fix is an explicit private credential file sourced at daemon startup, and a verification step that checks for a "framework evolved" log line — not just that the job is loaded.</p>
+<p><strong>How the framework encodes it:</strong> <code>L-013</code> is the lesson. <code>scripts/evolve.sh</code> sources <code>~/.turing-agents/daemon.env</code> (which the user creates with appropriate permissions) and logs an explicit warning when the credential is absent. The <code>skills/daemon-auth/SKILL.md</code> playbook documents the setup end-to-end.</p>
+<hr />
+<h2 id="11-compose-never-clobber">11. Compose, never clobber</h2>
+<p><strong>The rule:</strong> When grafting a framework into an existing project, every scaffold operation must check whether the target file already exists before writing. Never overwrite a file the project already owns.</p>
+<p><strong>What taught it:</strong> Grafting the framework into a project that already had its own established conventions, the scaffold routine unconditionally overwrote the project's main configuration file. That file contained non-negotiable conventions specific to that project. The bug was caught before it destroyed anything — the overwrite was to a file that had been read and understood — and fixed atomically with a regression test. The correct behavior was already in place for one other file type (settings); the fix was extending it uniformly.</p>
+<p><strong>What is not yet formalized:</strong> This incident has a fix commit and an interaction record, but has not yet been promoted to a numbered lesson in <code>lessons.md</code>. The next retrospective run is the natural place for it to land.</p>
+<hr />
+<h2 id="the-broader-pattern">The broader pattern</h2>
+<p>Across all of these: the framework learned more from structural failures — things that stayed broken for a long time because no alert fired — than from point failures. The <code>UNPROFILED</code> lapse lasted eight evolutions. The daemon 401 lasted three days. The synthetic learning claim persisted until a honesty review before a release tag. In each case, the fix was not a patch but a structural change that made the failure class impossible to hide.</p>
+<hr />
+<div class="admonition note">
+<p class="admonition-title">Status of these lessons</p>
+<p>These lessons are drawn from the project's verified build history (interactions IX-001 through IX-062, evolution log EV-001 through EV-035, lessons L-001 through L-017). The documentation squad itself — the agent that wrote this page — is newly built and unproven at first publish; treat this page as a first draft subject to the same verification discipline the lessons describe.</p>
+</div>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.sections", "content.code.copy"], "search": "../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.79ae519e.min.js"></script>
+      
+    
+  </body>
+</html>

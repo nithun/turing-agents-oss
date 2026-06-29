@@ -1,0 +1,32 @@
+name: docs
+
+# CD: build the public guide/ site (mkdocs-material) and deploy it to GitHub Pages
+# on every push to main. guide/ is the leak-reviewed public allowlist; _drafts/ is
+# excluded by mkdocs.yml, so only reviewed pages ship. Enable Pages once (Settings →
+# Pages → Source: "Deploy from a branch" → gh-pages) — this workflow maintains gh-pages.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "guide/**"
+      - "mkdocs.yml"
+      - ".github/workflows/docs.yml"
+  workflow_dispatch: {}
+
+permissions:
+  contents: write          # mkdocs gh-deploy pushes the built site to the gh-pages branch
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install mkdocs-material
+        run: pip install mkdocs-material
+      - name: Build + deploy to gh-pages
+        run: mkdocs gh-deploy --force --no-history

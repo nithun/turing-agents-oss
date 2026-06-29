@@ -4,7 +4,7 @@
 
 # Turing Agents
 
-[![tests](https://github.com/nithun/turing-agents/actions/workflows/test.yml/badge.svg)](https://github.com/nithun/turing-agents/actions/workflows/test.yml)
+[![tests](https://github.com/nithun/turing-agents-oss/actions/workflows/test.yml/badge.svg)](https://github.com/nithun/turing-agents-oss/actions/workflows/test.yml)
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 **A self-evolving, team-organized agent framework for Claude Cowork + Claude Code.**

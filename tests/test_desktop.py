@@ -124,7 +124,8 @@ def test_close_minimizes_and_app_stays_quittable():
     assert handlers, "a closing handler must be installed"
     assert handlers[0]() is False          # cancels the actual close...
     assert minimized["n"] == 1             # ...by minimizing instead (app stays alive)
-    assert len(menu) >= 1                   # a guaranteed Quit menu exists
+    if sys.platform == "darwin":
+        assert len(menu) >= 1               # a guaranteed Quit menu exists (cocoa menu — macOS only)
 
 
 def test_auto_provision_self_heals_a_drifted_store(monkeypatch, tmp_path):

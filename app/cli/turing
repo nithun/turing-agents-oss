@@ -1,0 +1,203 @@
+#!/usr/bin/env python3
+"""turing — CLI surface over the Turing Agents core engine.
+
+A thin wrapper. All real work lives in core/turing_core.py, which the MCP server
+and a future desktop app share. No DB, no server, no Docker.
+
+  turing register <path>      add a project to your local registry
+  turing unregister <name>    remove it (does NOT touch the repo)
+  turing list                 list projects + status
+  turing status [name]        detailed status (all, or one project)
+  turing evolve <name>        trigger that project's scripts/evolve.sh
+  turing pause <name>         pause its curator (touch DISABLED)
+  turing resume <name>        resume it
+  turing dispatch <name>      spawn its dispatcher HEADLESS to work the board
+  turing github-sync <name>   link GitHub PRs to tasks via `gh` (auto-Done on merge)
+  turing autopilot run <project> <name>   fire one autopilot routine now
+  turing dashboard [--open]   generate the static HTML overview (and open it)
+  turing serve [--open]       run the full dashboard UI in a browser (live SSE)
+"""
+import argparse
+import os
+import subprocess
+import sys
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "core"))
+import turing_core as core  # noqa: E402
+
+
+def _fmt(s: dict) -> str:
+    if not s.get("exists"):
+        return f"  {s['name']:<22} (missing: {s['path']})"
+    return (f"  {s['name']:<22} {s['daemon']:<11} "
+            f"tasks:{s['open_tasks']:<3} lessons:{s['lessons']:<3} "
+            f"{'profiled' if s['profiled'] else 'unprofiled':<10} v{s['version']}")
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(prog="turing", description="Turing Agents local control plane")
+    sub = ap.add_subparsers(dest="cmd")
+
+    p = sub.add_parser("register"); p.add_argument("path")
+    p = sub.add_parser("unregister"); p.add_argument("name")
+    sub.add_parser("list"); sub.add_parser("ls")
+    p = sub.add_parser("status"); p.add_argument("name", nargs="?")
+    p = sub.add_parser("evolve"); p.add_argument("name")
+    p = sub.add_parser("pause"); p.add_argument("name")
+    p = sub.add_parser("resume"); p.add_argument("name")
+    p = sub.add_parser("dispatch", help="spawn its dispatcher headless to work the board"); p.add_argument("name")
+    p = sub.add_parser("github-sync", help="link GitHub PRs to tasks via the gh CLI (auto-Done on merge)"); p.add_argument("name")
+    p = sub.add_parser("dashboard"); p.add_argument("--open", action="store_true")
+    p = sub.add_parser("serve", help="run the full dashboard UI in a browser (local HTTP + live SSE)")
+    p.add_argument("--port", type=int, default=8765)
+    p.add_argument("--open", action="store_true", help="open the browser")
+    p = sub.add_parser("conduct", help="run one autonomous fleet tick over all projects")
+    p.add_argument("--evolve", action="store_true", help="also trigger evolves where there's new activity")
+    p.add_argument("--dispatch", action="store_true", help="also spawn each project's headless dispatcher for unassigned Backlog tasks")
+    p.add_argument("--autopilots", action="store_true", help="also fire each project's due autopilots")
+    p = sub.add_parser("autopilot", help="run a project's recurring routine now")
+    p.add_argument("action", choices=["run"])
+    p.add_argument("project")
+    p.add_argument("name")
+    p = sub.add_parser("task", help="task lifecycle on a project's board")
+    p.add_argument("action", choices=["list", "add", "move", "assign"])
+    p.add_argument("project")
+    p.add_argument("rest", nargs="*", help='add: "title" [assignee] · move: <id> <status> · assign: <id> <assignee>')
+
+    a = ap.parse_args()
+
+    if a.cmd == "register":
+        try:
+            r = core.register(a.path)
+        except ValueError as e:
+            print(f"error: {e}", file=sys.stderr); return 1
+        print(f"{'already registered' if r['already'] else 'registered'}: {r['name']} ({r['path']})")
+
+    elif a.cmd == "unregister":
+        print("unregistered" if core.unregister(a.name) else f"not found: {a.name}")
+
+    elif a.cmd in ("list", "ls"):
+        st = core.all_status()
+        if not st:
+            print("no projects. add one:  turing register <path>"); return 0
+        print(f"{len(st)} project(s):")
+        for s in st:
+            print(_fmt(s))
+
+    elif a.cmd == "status":
+        targets = core.load_registry()
+        if a.name:
+            e = core.find(a.name)
+            if not e:
+                print(f"not found: {a.name}", file=sys.stderr); return 1
+            targets = [e]
+        for e in targets:
+            s = core.project_status(e)
+            print(_fmt(s))
+            if s.get("exists") and s.get("last_evolution"):
+                for line in s["last_evolution"].splitlines()[:6]:
+                    print(f"      {line}")
+
+    elif a.cmd in ("evolve", "pause", "resume"):
+        e = core.find(a.name)
+        if not e:
+            print(f"not found: {a.name}", file=sys.stderr); return 1
+        if a.cmd == "evolve":
+            core.evolve(e); print(f"evolve triggered for {e['name']}")
+        elif a.cmd == "pause":
+            core.pause(e); print(f"paused {e['name']}")
+        else:
+            core.resume(e); print(f"resumed {e['name']}")
+
+    elif a.cmd == "dispatch":
+        e = core.find(a.name)
+        if not e:
+            print(f"not found: {a.name}", file=sys.stderr); return 1
+        try:
+            r = core.dispatch_project(e)
+        except FileNotFoundError as ex:
+            print(f"error: {ex}", file=sys.stderr); return 1
+        if not r.get("dispatched"):
+            print(f"not dispatched for {r['project']}: {r.get('reason', 'unknown')}", file=sys.stderr); return 1
+        print(f"dispatch triggered for {r['project']}")
+
+    elif a.cmd == "github-sync":
+        e = core.find(a.name)
+        if not e:
+            print(f"not found: {a.name}", file=sys.stderr); return 1
+        try:
+            r = core.github_sync(e)
+        except (FileNotFoundError, RuntimeError, subprocess.TimeoutExpired) as ex:
+            print(f"error: {ex}", file=sys.stderr); return 1
+        moved = r["moved_to_done"]
+        print(f"github sync: {r['linked']} link(s), {len(moved)} moved to Done"
+              + (f" ({', '.join(moved)})" if moved else ""))
+
+    elif a.cmd == "dashboard":
+        path = core.write_dashboard()
+        print(f"dashboard: {path}")
+        if a.open:
+            opener = "open" if sys.platform == "darwin" else "xdg-open"
+            subprocess.Popen([opener, str(path)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+    elif a.cmd == "serve":
+        import serve as serve_mod
+        serve_mod.serve(a.port, a.open)
+
+    elif a.cmd == "autopilot":
+        e = core.find(a.project)
+        if not e:
+            print(f"not found: {a.project}", file=sys.stderr); return 1
+        try:
+            r = core.autopilot_run(e, a.name, source="manual")
+        except (ValueError, FileNotFoundError) as ex:
+            print(f"error: {ex}", file=sys.stderr); return 1
+        print(f"autopilot {r['autopilot']}: {r['status']} ({r['mode']}) — {r['detail']}")
+
+    elif a.cmd == "conduct":
+        r = core.conduct(trigger_evolve=a.evolve, dispatch=a.dispatch, autopilots=a.autopilots)
+        if r.get("disabled"):
+            print("conductor is paused (~/.turing-agents/DISABLED)"); return 0
+        print(f"fleet tick {r['ts']} ({'evolve' if a.evolve else 'status-only'}) — {len(r['projects'])} project(s):")
+        for p in r["projects"]:
+            extra = (" — " + "; ".join(p["issues"])) if p["issues"] else ""
+            print(f"  {p['name']:<22} {p['action']}{extra}")
+
+    elif a.cmd == "task":
+        e = core.find(a.project)
+        if not e:
+            print(f"not found: {a.project}", file=sys.stderr); return 1
+        if a.action == "list":
+            ts = core.task_list(e)
+            print(f"{len(ts)} task(s):")
+            for t in ts:
+                print(f"  {t['id']:<7} [{t['status']:<11}] {t['title']} ({t['assignee']})")
+        elif a.action == "add":
+            if not a.rest:
+                print('usage: turing task add <project> "title" [assignee]', file=sys.stderr); return 1
+            r = core.task_add(e, a.rest[0], a.rest[1] if len(a.rest) > 1 else "@you")
+            print(f"added {r['id']} → {r['status']} ({r['assignee']})")
+        elif a.action == "move":
+            if len(a.rest) < 2:
+                print('usage: turing task move <project> <id> "<status>"', file=sys.stderr); return 1
+            try:
+                r = core.task_move(e, a.rest[0], a.rest[1])
+            except ValueError as ex:
+                print(f"error: {ex}", file=sys.stderr); return 1
+            print(f"{r['id']}: {r['from']} → {r['to']}")
+        elif a.action == "assign":
+            if len(a.rest) < 2:
+                print("usage: turing task assign <project> <id> <assignee>", file=sys.stderr); return 1
+            try:
+                r = core.task_assign(e, a.rest[0], a.rest[1])
+            except ValueError as ex:
+                print(f"error: {ex}", file=sys.stderr); return 1
+            print(f"{r['id']} → {r['assignee']} ({r['status']})")
+
+    else:
+        ap.print_help()
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

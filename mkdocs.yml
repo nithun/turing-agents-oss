@@ -1,0 +1,24 @@
+site_name: Turing Agents
+site_description: A self-evolving, team-organized agent layer for Claude Code + Cowork.
+docs_dir: guide
+
+# guide/ is the PUBLIC allowlist — only what lives here is ever published.
+# _drafts/ is staging: written by docs-writer, gated by docs-reviewer, excluded from the build until promoted.
+exclude_docs: |
+  _drafts/
+
+theme:
+  name: material
+  features:
+    - navigation.sections
+    - content.code.copy
+
+markdown_extensions:
+  - admonition
+  - pymdownx.highlight
+  - pymdownx.superfences
+
+nav:
+  - Home: index.md
+  - Overview: turing-agents/overview.md
+  - Lessons from building: turing-agents/lessons-from-building.md

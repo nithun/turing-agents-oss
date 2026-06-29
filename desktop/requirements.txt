@@ -1,0 +1,7 @@
+# Run the desktop app (pure Python — no Rust, no build step):
+#   pip install -r desktop/requirements.txt
+#   python -m desktop
+pywebview>=5.0          # native WKWebView window on macOS (via pyobjc)
+
+# Distributable .app (optional, for shipping — see desktop/README.md):
+#   py2app>=0.28

@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  Turing Agents — conductor daemon (template). Installed by app/scripts/install-conductor.sh,
+  which fills the __PLACEHOLDERS__ for this machine. One central daemon over all your
+  registered projects (vs. a per-project launchd each). It only triggers each project's
+  own scripts; it never edits source or framework files.
+-->
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>com.turing-agents.conductor</string>
+    <key>ProgramArguments</key>
+    <array>
+        <string>/bin/bash</string>
+        <string>__APP_DIR__/scripts/conduct.sh</string>
+    </array>
+    <key>StartInterval</key>
+    <integer>1500</integer>
+    <key>RunAtLoad</key>
+    <false/>
+    <key>EnvironmentVariables</key>
+    <dict>
+        <key>PATH</key>
+        <string>__PATH__</string>
+    </dict>
+    <key>StandardOutPath</key>
+    <string>__TURING_HOME__/conductor.out.log</string>
+    <key>StandardErrorPath</key>
+    <string>__TURING_HOME__/conductor.err.log</string>
+</dict>
+</plist>

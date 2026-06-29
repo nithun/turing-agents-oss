@@ -1,0 +1,59 @@
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  pytest:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Set up Node (for the dashboard JS syntax check)
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install dev deps
+        run: pip install -r requirements-dev.txt
+
+      - name: Install the mdlp package (editable)
+        run: pip install -e ./mdlp
+
+      - name: Run app suite with coverage
+        # Coverage is measured on the control-plane core only (turing_core + turing_mcp).
+        # The e2e/desktop suites run under the default invocation but contribute no
+        # measured coverage by design; --cov-fail-under gates the advertised floor.
+        run: python -m pytest --cov=turing_core --cov=turing_mcp --cov-report=term-missing --cov-fail-under=87
+
+      - name: Run mdlp suite
+        run: cd mdlp && python -m pytest -q
+
+      - name: Check the dashboard <script> with node --check
+        run: |
+          python - <<'PY'
+          import pathlib, re, tempfile, subprocess, sys
+          html = pathlib.Path("app/core/dashboard.html").read_text(encoding="utf-8")
+          # Guard: the recipe assumes exactly one inline <script> block. If a second
+          # one is ever added, fail loudly here instead of silently concatenating spans.
+          n = len(re.findall(r"<script\b", html))
+          assert n == 1, f"expected exactly 1 <script> block, found {n} in app/core/dashboard.html"
+          m = re.search(r"<script>(.*?)</script>", html, re.S)  # non-greedy: one block only
+          assert m, "no <script> block found in app/core/dashboard.html"
+          js = m.group(1).replace("/*__MODEL__*/null", "({})")
+          out = pathlib.Path(tempfile.mkdtemp()) / "dashboard.check.js"   # temp dir, never the repo
+          out.write_text(js, encoding="utf-8")
+          print(f"extracted {len(js)} chars of dashboard JS -> {out}")
+          sys.exit(subprocess.run(["node", "--check", str(out)]).returncode)
+          PY

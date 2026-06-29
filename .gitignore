@@ -1,0 +1,13 @@
+.venv/
+dist/
+build/
+site/
+__pycache__/
+*.pyc
+.DS_Store
+.claude/daemon/
+.claude/memory/*.jsonl
+tasks/comments.jsonl
+.coverage
+.coverage.*
+.obsidian/

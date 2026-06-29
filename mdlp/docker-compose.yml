@@ -1,0 +1,52 @@
+# The opt-in full 5-store tier for MDLP (the embedded tier is the zero-infra default;
+# this is for scaling a role to a heavy backend — or `brew install` the services instead).
+# Bring it up, then run the integration tests / the CLI:
+#   docker compose up -d
+#   MDLP_INTEGRATION=1 pytest tests/integration
+#   pip install -e ".[full]" && python -m mdlp.cli link /path/to/project --report
+#
+# All ports bound to 127.0.0.1 (single-user, local-first; no auth boundary on localhost).
+services:
+  postgres:                       # TruthStore (canonical event log, evals, lineage)
+    image: postgres:17
+    environment: { POSTGRES_USER: mdlp, POSTGRES_PASSWORD: mdlp, POSTGRES_DB: mdlp }
+    ports: ["127.0.0.1:5432:5432"]
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U mdlp"], interval: 5s, retries: 10 }
+    volumes: ["mdlp_pg:/var/lib/postgresql/data"]
+
+  mongo:                          # StateStore (growing competence field)
+    image: mongo:7
+    ports: ["127.0.0.1:27017:27017"]
+    healthcheck: { test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"], interval: 5s, retries: 10 }
+    volumes: ["mdlp_mongo:/data/db"]
+
+  qdrant:                         # VectorStore (recall + failure clustering)
+    image: qdrant/qdrant:latest
+    ports: ["127.0.0.1:6333:6333"]
+    volumes: ["mdlp_qdrant:/qdrant/storage"]
+
+  neo4j:                          # GraphStore (pathway graph + MCTS tree)
+    image: neo4j:5
+    environment: { NEO4J_AUTH: "neo4j/mdlppass" }
+    ports: ["127.0.0.1:7687:7687", "127.0.0.1:7474:7474"]
+    healthcheck: { test: ["CMD-SHELL", "wget -qO- localhost:7474 || exit 1"], interval: 5s, retries: 20 }
+    volumes: ["mdlp_neo4j:/data"]
+
+  redis:                          # CacheStore (hot 'act fast' layer)
+    image: redis:7
+    ports: ["127.0.0.1:6379:6379"]
+    healthcheck: { test: ["CMD", "redis-cli", "ping"], interval: 5s, retries: 10 }
+
+  minio:                          # ArtifactStore (S3-compatible; checkpoints/datasets)
+    image: minio/minio:latest
+    command: server /data --console-address ":9001"
+    environment: { MINIO_ROOT_USER: mdlp, MINIO_ROOT_PASSWORD: mdlppass }
+    ports: ["127.0.0.1:9000:9000", "127.0.0.1:9001:9001"]
+    volumes: ["mdlp_minio:/data"]
+
+volumes:
+  mdlp_pg: {}
+  mdlp_mongo: {}
+  mdlp_qdrant: {}
+  mdlp_neo4j: {}
+  mdlp_minio: {}

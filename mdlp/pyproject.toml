@@ -1,0 +1,40 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mdlp"
+version = "0.1.0"
+description = "Multi-Dimensional Learning Pathways — a pluggable hybrid datastore and self-learning loop for agents"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "Turing Agents" }]
+# Core (ports, schemas, config, factory, rebuild) are pure standard library — zero deps.
+dependencies = []
+
+[project.optional-dependencies]
+# Full 5-store tier — install per role as you scale (the embedded tier was skipped)
+postgres = ["psycopg[binary]>=3.1"]
+mongo    = ["pymongo>=4.6"]
+qdrant   = ["qdrant-client>=1.7"]
+neo4j    = ["neo4j>=5.14"]
+redis    = ["redis>=5.0"]
+s3       = ["boto3>=1.34"]
+# The complete hybrid
+full = [
+  "psycopg[binary]>=3.1",
+  "pymongo>=4.6",
+  "qdrant-client>=1.7",
+  "neo4j>=5.14",
+  "redis>=5.0",
+  "boto3>=1.34",
+]
+weight = ["torch>=2.2", "transformers>=4.40", "peft>=0.10", "trl>=0.8"]
+
+[tool.setuptools.packages.find]
+include = ["mdlp*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

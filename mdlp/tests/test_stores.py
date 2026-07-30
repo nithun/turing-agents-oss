@@ -10,6 +10,12 @@ import importlib
 
 import pytest
 
+# Captured at module scope on purpose — the first `embedded()` call rebinds the
+# `mdlp.stores.embedded` attribute to the subpackage of the same name, so a later
+# function-body import of it yields a module rather than this function. See the note in
+# test_cache_flush_all_is_distinct_from_scoped_invalidate.
+from mdlp.stores import embedded as _embedded
+
 
 def test_import_core_needs_no_db_driver():
     # Importing the package must not pull in any database client.
@@ -98,3 +104,36 @@ def test_cell_key_is_stable():
     assert c.key == "parse|hard|"
     c2 = Cell(skill="parse", difficulty="hard", mastery=Beta(1, 1), drift=Beta(1, 1), context="ctxA")
     assert c2.key == "parse|hard|ctxA"
+
+
+def test_cache_flush_all_is_distinct_from_scoped_invalidate():
+    """`rebuild_all()` must flush, not `invalidate()` an id that was never registered.
+
+    The two tiers disagree about what an unregistered id means: embedded `invalidate()`
+    clears everything and ignores its argument, while Redis deletes only keys tracked under
+    `ckpt:<id>` and is a documented NO-OP otherwise — so full-tier stale projections used to
+    survive a rebuild. Embedded is the default tier, which is why this was invisible.
+    """
+    import inspect
+
+    from mdlp.stores import ports
+    from mdlp.stores import rebuild as rebuild_mod
+
+    # NOTE: `embedded` must be imported at MODULE scope (see top of file), never here.
+    # `mdlp/stores/__init__.py` lazily does importlib.import_module("mdlp.stores.embedded
+    # .backends"), which rebinds the `mdlp.stores.embedded` ATTRIBUTE from the function to
+    # the subpackage — so the first `embedded()` call destroys the attribute it was reached
+    # through. A module-scope `from mdlp.stores import embedded` captures the function object
+    # before that happens and keeps working; a function-body import runs later and silently
+    # gets the module, then raises "'module' object is not callable".
+    assert hasattr(ports.CacheStore, "flush_all")
+    c = _embedded().cache
+    c.set("frontier", [1, 2, 3])
+    c.flush_all()
+    assert c.get("frontier") is None
+    # Match the CALL, not the prose — the fix ships with a comment explaining what the old
+    # `invalidate(...)` did, and a bare substring check flags its own documentation.
+    src = inspect.getsource(rebuild_mod.rebuild_all)
+    assert "stores.cache.flush_all()" in src
+    assert "stores.cache.invalidate(" not in src, \
+        "rebuild must not signal staleness via a scoped checkpoint id"

@@ -112,5 +112,9 @@ def rebuild_all(
     }
     if embed is not None:
         out["vectors"] = rebuild_vectors(truth, stores.vector, embed)
-    stores.cache.invalidate(f"rebuild@{int(time.time())}")
+    # Every projection was just rebuilt, so every cached projection is stale. This used to
+    # call invalidate(f"rebuild@{ts}") — a checkpoint id that is never registered, which the
+    # Redis tier correctly treats as a no-op, leaving full-tier stale projections readable
+    # after a rebuild. flush_all() is the unconditional signal this actually needs.
+    stores.cache.flush_all()
     return out

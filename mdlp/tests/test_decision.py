@@ -1,7 +1,7 @@
 """decision.py (B5) — learning-gain π: Thompson/LP, coverage floor, hard cost."""
 import random
 
-from mdlp.decision import Candidate, DecisionEngine
+from mdlp.decision import Candidate, DecisionEngine, reach_blend
 from mdlp.state import ProbabilisticState
 
 
@@ -55,4 +55,32 @@ def test_soft_reachability_downweights_unreachable():
     reach = {"locked": 0.0, "open": 1.0}                            # locked has unmet prereqs
     picks = [eng.choose([Candidate("locked"), Candidate("open")], reach=reach.get).skill
              for _ in range(60)]
+    assert picks.count("open") > picks.count("locked")
+
+
+def test_reach_blend_monotone_in_reachability_for_both_signs_of_q():
+    """The blend must be monotone increasing in reachability whatever q's sign.
+
+    `q * rw` satisfies this only for q >= 0. For q < 0 it inverts: a SMALLER rw pulls the
+    product toward zero, so the less-reachable skill scores HIGHER. That is not a corner
+    case — `choose()` samples q from a zero-mean Gaussian whenever LP is insignificant,
+    i.e. for every skill during cold start.
+    """
+    rungs = [0.0, 0.25, 0.5, 0.75, 1.0]
+    for q in (1.0, 0.25, 0.0, -0.25, -1.0):
+        scores = [reach_blend(q, rw) for rw in rungs]
+        assert scores == sorted(scores), f"non-monotone in rw at q={q}: {scores}"
+    assert reach_blend(0.0, 0.0) == reach_blend(0.0, 1.0) == 0.0
+    assert reach_blend(-1.0, 0.0) == -2.0                    # bounded 2x penalty, still soft
+
+
+def test_unreachable_skill_never_wins_on_the_exploration_branch():
+    """Integration form, on the branch the bug actually lived on. Neither skill has
+    history, so both take the insignificant-LP path where q is negative ~half the time.
+    Measured with the old `q * rw`: open 98 / locked 102 — reachability was pure noise.
+    """
+    eng = DecisionEngine(ProbabilisticState(), rng=random.Random(11), f_min=0.0)
+    reach = {"locked": 0.1, "open": 1.0}
+    picks = [eng.choose([Candidate("locked"), Candidate("open")], reach=reach.get).skill
+             for _ in range(200)]
     assert picks.count("open") > picks.count("locked")

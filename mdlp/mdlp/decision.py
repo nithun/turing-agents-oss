@@ -29,6 +29,23 @@ class Candidate:
     cost: float = 1.0
 
 
+def reach_blend(q: float, rw: float) -> float:
+    """Blend a Thompson/optimism sample `q` with soft reachability `rw` in [0,1] so that
+    utility is monotone increasing in `rw` for EITHER sign of q.
+
+    The natural-looking `q * rw` only holds for q >= 0. For q < 0 it inverts: scaling a
+    negative sample by a smaller `rw` moves it TOWARD zero, so a less-reachable skill
+    outranks an otherwise-identical more-reachable one. That branch is not rare — `choose()`
+    draws q from a ZERO-MEAN Gaussian whenever learning progress is insignificant, which is
+    every skill during cold start, so the inversion fires roughly half the time there.
+
+    Positive q is damped by `rw` (unreachable => less attractive); negative q is amplified
+    by `(2 - rw)` (unreachable => more unattractive). Continuous at q = 0, penalty bounded
+    at 2x, and still SOFT — reachability never becomes a hard gate.
+    """
+    return q * rw if q >= 0.0 else q * (2.0 - rw)
+
+
 class DecisionEngine:
     def __init__(self, state: ProbabilisticState, *, rng: Optional[random.Random] = None,
                  budget: float = 1.0, f_min: float = 0.0, lp_window: int = 10, z: float = 2.0):
@@ -69,7 +86,7 @@ class DecisionEngine:
                 est = self.state.estimate(c.skill, c.difficulty)
                 q = self.rng.gauss(0.0, est.se + 1e-6)
             rw = reach(c.skill) if reach else 1.0                   # soft reachability (never a hard gate)
-            u = q * rw
+            u = reach_blend(q, rw)
             if u > best_u:
                 best, best_u = c, u
         return self._select(best)

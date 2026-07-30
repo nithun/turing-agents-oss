@@ -321,6 +321,12 @@ class InProcCacheStore:
         self._d.pop(key, None)
 
     def invalidate(self, checkpoint_id: str) -> None:
+        # This tier keeps no per-checkpoint index, so the only sound over-approximation of
+        # "drop the superseded entries" is to drop all of them. Deliberately conservative:
+        # over-invalidating costs a recompute, under-invalidating serves stale competence.
+        self._d.clear()
+
+    def flush_all(self) -> None:
         self._d.clear()
 
     def close(self) -> None:

@@ -152,6 +152,23 @@ class RedisCacheStore:
         pipe.delete(ckpt_key)
         pipe.execute()
 
+    def flush_all(self) -> None:
+        """Drop every key under this role's prefix — values AND the ``ckpt:`` tracking sets.
+
+        Scoped to ``self._prefix`` rather than ``FLUSHDB``: the Redis instance may be shared,
+        and a cache role has no business clearing anyone else's keys. This exists because
+        ``invalidate()`` is a documented no-op for an unregistered checkpoint id, so it could
+        never serve as the post-rebuild signal on this tier.
+        """
+        batch: list[str] = []
+        for key in self._r.scan_iter(match=f"{self._prefix}*"):
+            batch.append(key)
+            if len(batch) >= 500:
+                self._r.delete(*batch)
+                batch = []
+        if batch:
+            self._r.delete(*batch)
+
     def close(self) -> None:
         """Release the Redis connection pool."""
         self._r.close()

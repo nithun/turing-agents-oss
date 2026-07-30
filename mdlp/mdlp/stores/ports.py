@@ -86,7 +86,19 @@ class CacheStore(Protocol):
     def set(self, key: str, value: Any, *, ttl: Optional[int] = None) -> None: ...
     def delete(self, key: str) -> None: ...
     def invalidate(self, checkpoint_id: str) -> None:
-        """Drop entries stamped with a superseded checkpoint (called on a new checkpoint)."""
+        """Drop entries stamped with a superseded checkpoint (called on a new checkpoint).
+
+        SCOPED, and a no-op for a checkpoint that was never registered. Do NOT use it to mean
+        "drop everything" — see `flush_all`.
+        """
+        ...
+    def flush_all(self) -> None:
+        """Drop EVERY cached entry for this role, unconditionally — the rebuild signal.
+
+        After `rebuild_all()` every cached projection is stale by definition, and no
+        checkpoint id describes that; passing a synthetic one to `invalidate()` silently does
+        nothing on any tier that honours the scope.
+        """
         ...
     def close(self) -> None: ...
 
